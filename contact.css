@@ -29,11 +29,11 @@
   display:block;font:normal clamp(25px,2.2vw,38px)/1.05 King,Impact,sans-serif;
   text-transform:uppercase;letter-spacing:.01em;
 }
-.channel span span {display:block;margin-top:6px;font-size:14px;line-height:1.3;color:#d4d7db}
+.channel > span > span {display:block;margin-top:6px;font-size:14px;line-height:1.3;color:#d4d7db}
 .channel.sms,.channel.call {color:#0a0b0c;border-color:transparent}
 .channel.sms {background:var(--lime)}
 .channel.call {background:#f7f8f6}
-.sms span span,.call span span {color:#25282a}
+.sms > span > span,.call > span > span {color:#25282a}
 .whatsapp svg {color:#44df81}
 .instagram svg {color:#ff659a}
 .channel:focus-visible,.dismiss:focus-visible,#copy-quote:focus-visible {outline:3px solid white;outline-offset:3px}
@@ -89,7 +89,7 @@ html:has(#quote[open]) {overflow:hidden}
     gap:10px;min-height:0;padding:16px 12px;
   }
   .channel strong,#quote .channel strong {font-size:clamp(21px,5.6vw,26px)}
-  .channel span span {font-size:13px;margin-top:4px}
+  .channel > span > span {font-size:13px;margin-top:4px}
   .contact-copy h2 {font-size:9.1vw}
   .quote-panel {padding:26px 18px 18px}
   #quote-title {margin-top:20px}
@@ -101,7 +101,7 @@ html:has(#quote[open]) {overflow:hidden}
 @media(max-width:360px) {
   .channels {gap:8px}
   #contacto .channel,#quote .channel {padding:14px 9px}
-  .channel span span {font-size:12px}
+  .channel > span > span {font-size:12px}
 }
 @media(prefers-reduced-motion:reduce) {
   .channel {transition:none}

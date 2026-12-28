@@ -3,8 +3,36 @@ const options = selector.querySelectorAll('button');
 const preference = 'foamKingz.language';
 const translations = Array.from(document.querySelectorAll('[data-en]'), element => {
   const property = element.tagName === 'META' ? 'content' : 'textContent';
-  return { element, property, es: element[property], en: element.dataset.en };
+  const es = element[property], en = element.dataset.en;
+  if (!element.closest('header, main') || element.closest('h1, #about-title, article ul')) {
+    return { element, property, es, en };
+  }
+
+  // The hidden translation shares the visible text's grid cell, so wrapping
+  // in either language contributes to the layout at the current width.
+  const frame = document.createElement('span');
+  frame.className = 'translation';
+  const value = document.createElement('span');
+  frame.append(value);
+  element.replaceChildren(frame);
+  return { element: value, property, es, en, frame };
 });
+
+// Size a package list as a whole to preserve natural spacing between items.
+for (const list of document.querySelectorAll('article ul')) {
+  const frame = document.createElement('div');
+  frame.className = 'package-list';
+  list.replaceWith(frame);
+  const alternate = list.cloneNode(true);
+  alternate.setAttribute('aria-hidden', 'true');
+  const items = alternate.querySelectorAll('li');
+  list.querySelectorAll('li').forEach((item, index) => {
+    translations.push({ element: items[index], property: 'textContent',
+      es: item.dataset.en, en: item.textContent });
+    items[index].removeAttribute('data-en');
+  });
+  frame.append(list, alternate);
+}
 
 const contactChannels = document.querySelector('#contacto .channels');
 const quoteDialog = document.querySelector('#quote');
@@ -40,8 +68,9 @@ function setLanguage(locale) {
   for (const option of options) {
     option.setAttribute('aria-pressed', String(option.dataset.lang === locale));
   }
-  for (const { element, property, es, en } of translations) {
+  for (const { element, property, es, en, frame } of translations) {
     element[property] = english ? en : es;
+    if (frame) frame.dataset.alt = english ? es : en;
   }
 
   fillContactLinks(contactChannels, quoteMessage(english));
@@ -88,12 +117,7 @@ document.querySelector('#copy-quote').addEventListener('click', async () => {
 });
 
 function choose(option) {
-  // Translated package descriptions can move the section below them.
-  const about = document.getElementById('nosotros');
-  const aligned = Math.abs(about.getBoundingClientRect().top -
-    document.querySelector('header').getBoundingClientRect().bottom) < 2;
   setLanguage(option.dataset.lang);
-  if (aligned) about.scrollIntoView({ block: 'start' });
   try { localStorage.setItem(preference, option.dataset.lang); } catch {}
 }
 
