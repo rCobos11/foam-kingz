@@ -6,6 +6,33 @@ const translations = Array.from(document.querySelectorAll('[data-en]'), element 
   return { element, property, es: element[property], en: element.dataset.en };
 });
 
+const contactChannels = document.querySelector('#contacto .channels');
+const quoteDialog = document.querySelector('#quote');
+const quoteChannels = contactChannels.cloneNode(false);
+quoteDialog.querySelector('.quote-options').append(quoteChannels);
+const quoteText = document.querySelector('#quote-text');
+const statusMessage = quoteDialog.querySelector('[role="status"]');
+const phone = contactChannels.querySelector('.call').getAttribute('href').slice(4);
+const waBase = contactChannels.querySelector('.whatsapp').href;
+const appleMobile = /iPhone|iPad|iPod/.test(navigator.userAgent) ||
+  (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+
+function quoteMessage(english, service) {
+  if (english) {
+    const subject = service ? 'the ' + service + ' package' : 'car detailing';
+    return 'Hi Foam Kingz! Could I get a quote for ' + subject + '?';
+  }
+  const subject = service ? 'el paquete ' + service : 'un detallado';
+  return 'Hola, Foam Kingz. ¿Me pueden cotizar ' + subject + ' para mi auto?';
+}
+
+function fillContactLinks(channels, message) {
+  const body = encodeURIComponent(message);
+  channels.querySelector('.sms').href =
+    'sms:' + phone + (appleMobile ? '&body=' : '?body=') + body;
+  channels.querySelector('.whatsapp').href = waBase + '?text=' + body;
+}
+
 function setLanguage(locale) {
   const english = locale === 'en-US';
   document.documentElement.lang = locale;
@@ -17,17 +44,48 @@ function setLanguage(locale) {
     element[property] = english ? en : es;
   }
 
-  const messageLink = text => document.querySelector('header .btn').href + '?text=' + encodeURIComponent(text);
-  document.querySelector('.hero .btn').href = messageLink(english
-    ? 'Hi Foam Kingz, I’d like a quote for car detailing.'
-    : 'Hola Foam Kingz, quiero cotizar un detallado.');
-  for (const card of document.querySelectorAll('article')) {
-    const name = card.querySelector('h3').textContent;
-    card.querySelector('a').href = messageLink(english
-      ? 'Hi Foam Kingz, I’d like a quote for the ' + name + ' package. I drive a '
-      : 'Hola Foam Kingz, quiero cotizar el paquete ' + name + '. Mi auto es un ');
-  }
+  fillContactLinks(contactChannels, quoteMessage(english));
 }
+
+for (const trigger of document.querySelectorAll('[data-quote]')) {
+  if (typeof quoteDialog.showModal !== 'function') break;
+  trigger.setAttribute('aria-haspopup', 'dialog');
+  trigger.setAttribute('aria-controls', 'quote');
+  trigger.addEventListener('click', event => {
+    if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
+    event.preventDefault();
+    const english = document.documentElement.lang === 'en-US';
+    const service = trigger.closest('article')?.querySelector('h3').textContent;
+    const message = quoteMessage(english, service);
+    // Reuse the translated contact options for this quote.
+    quoteChannels.replaceChildren(...contactChannels.cloneNode(true).children);
+    fillContactLinks(quoteChannels, message);
+    document.querySelector('#quote-title').textContent =
+      service || (english ? 'Get a quote' : 'Pedir cotización');
+    quoteText.textContent = message;
+    statusMessage.textContent = '';
+    quoteDialog.showModal();
+  });
+}
+
+quoteDialog.querySelector('.dismiss').addEventListener('click', () => quoteDialog.close());
+quoteDialog.addEventListener('click', event => {
+  if (event.target === quoteDialog) quoteDialog.close();
+});
+document.querySelector('#copy-quote').addEventListener('click', async () => {
+  const english = document.documentElement.lang === 'en-US';
+  try {
+    await navigator.clipboard.writeText(quoteText.textContent);
+    statusMessage.textContent = english ? 'Copied!' : '¡Copiado!';
+  } catch {
+    const range = document.createRange();
+    range.selectNodeContents(quoteText);
+    const selection = window.getSelection();
+    selection.removeAllRanges();
+    selection.addRange(range);
+    statusMessage.textContent = english ? 'Copy the selected text.' : 'Copia el texto seleccionado.';
+  }
+});
 
 function choose(option) {
   // Translated package descriptions can move the section below them.
